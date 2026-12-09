@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construction Sites | BuildStock</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .sites-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .sites-container h1 {
+            color: #183153;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 25px;
+        }
+
+        .sites-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            margin-bottom: 25px;
+        }
+
+        .sites-card h2 {
+            color: #183153;
+            margin-top: 0;
+        }
+
+        .sites-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .sites-form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sites-container label {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .sites-container input,
+        .sites-container select {
+            padding: 12px;
+            border: 1px solid #ccd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        .sites-container input:focus,
+        .sites-container select:focus {
+            outline: none;
+            border-color: #e58b35;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .sites-btn {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #e58b35;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #cf7623;
+        }
+
+        .btn-edit {
+            background: #e6f0ff;
+            color: #245a9b;
+            padding: 8px 12px;
+            text-decoration: none;
+            border-radius: 5px;
+            display: inline-block;
+        }
+
+        .btn-delete {
+            background: #ffe8e8;
+            color: #c0392b;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .sites-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        .sites-table th,
+        .sites-table td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e7edf3;
+        }
+
+        .sites-table th {
+            background: #edf3fa;
+            color: #183153;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .status {
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active-status {
+            background: #d9f5e4;
+            color: #16834a;
+        }
+
+        .completed-status {
+            background: #e3e8ef;
+            color: #536273;
+        }
+
+        .hold-status {
+            background: #fff0d5;
+            color: #a66b00;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #e4f7eb;
+            color: #187443;
+        }
+
+        .flash.error {
+            background: #ffe7e7;
+            color: #b52d2d;
+        }
+
+        .empty {
+            text-align: center;
+            color: #7b8794;
+            padding: 25px;
+        }
+
+        @media(max-width: 700px) {
+            .sites-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+    <!-- LEFT SIDEBAR -->
+
+    <aside class="sidebar">
+        <h2>🏗️ BuildStock</h2>
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}">🏠 Dashboard</a>
+        <a href="{{ url_for('materials') }}">🧱 Materials</a>
+        <a href="{{ url_for('suppliers') }}">🚚 Suppliers</a>
+        <a href="{{ url_for('purchases') }}">🛒 Purchases</a>
+        <a href="{{ url_for('sites') }}" class="active">🏗️ Construction Sites</a>
+        <a href="{{ url_for('allocations') }}">📦 Allocations</a>
+        <a href="{{ url_for('notifications') }}">🔔 Notifications</a>
+        <a href="{{ url_for('reports') }}">📊 Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout ↗</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <div class="sites-container">
+
+            <h1>Construction Site Management</h1>
+            <p class="subtitle">
+                Add, manage and monitor your construction projects.
+            </p>
+
+            <!-- FLASH MESSAGES -->
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <!-- ADD / EDIT SITE FORM -->
+
+            <div class="sites-card">
+
+                {% if edit_site %}
+                    <h2>✏️ Edit Construction Site</h2>
+
+                    <form method="POST"
+                        action="{{ url_for('edit_site', site_id=edit_site.site_id) }}">
+                {% else %}
+                    <h2>➕ Add New Construction Site</h2>
+
+                    <form method="POST"
+                        action="{{ url_for('sites') }}">
+                {% endif %}
+
+                    <div class="sites-form-grid">
+
+                        <div class="sites-form-group">
+                            <label>Site Name *</label>
+                            <input type="text"
+                                name="site_name"
+                                value="{{ edit_site.site_name if edit_site else '' }}"
+                                placeholder="Enter construction site name"
+                                required>
+                        </div>
+
+                        <div class="sites-form-group">
+                            <label>Location</label>
+                            <input type="text"
+                                name="location"
+                                value="{{ edit_site.location if edit_site else '' }}"
+                                placeholder="Enter site location">
+                        </div>
+
+                        <div class="sites-form-group">
+                            <label>Manager Name</label>
+                            <input type="text"
+                                name="manager_name"
+                                value="{{ edit_site.manager_name if edit_site else '' }}"
+                                placeholder="Enter manager name">
+                        </div>
+
+                        <div class="sites-form-group">
+                            <label>Start Date</label>
+                            <input type="date"
+                                name="start_date"
+                                value="{{ edit_site.start_date.strftime('%Y-%m-%d') if edit_site and edit_site.start_date else '' }}">
+                        </div>
+
+                        <div class="sites-form-group full-width">
+                            <label>Site Status</label>
+
+                            <select name="status">
+
+                                <option value="Active"
+                                    {% if edit_site and edit_site.status == 'Active' %}selected{% endif %}>
+                                    Active
+                                </option>
+
+                                <option value="Completed"
+                                    {% if edit_site and edit_site.status == 'Completed' %}selected{% endif %}>
+                                    Completed
+                                </option>
+
+                                <option value="On Hold"
+                                    {% if edit_site and edit_site.status == 'On Hold' %}selected{% endif %}>
+                                    On Hold
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <div class="full-width">
+
+                            {% if edit_site %}
+                                <button type="submit" class="sites-btn btn-primary">
+                                    Update Site
+                                </button>
+
+                                <a href="{{ url_for('sites') }}"
+                                    class="sites-btn btn-edit">
+                                    Cancel
+                                </a>
+                            {% else %}
+                                <button type="submit" class="sites-btn btn-primary">
+                                    + Add Site
+                                </button>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- REGISTERED CONSTRUCTION SITES -->
+
+            <div class="sites-card">
+
+                <h2>Registered Construction Sites</h2>
+
+                <div class="table-container">
+
+                    <table class="sites-table">
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Site Name</th>
+                                <th>Location</th>
+                                <th>Manager</th>
+                                <th>Start Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for site in sites %}
+                            <tr>
+
+                                <td>{{ site.site_id }}</td>
+
+                                <td>
+                                    <strong>{{ site.site_name }}</strong>
+                                </td>
+
+                                <td>{{ site.location or '-' }}</td>
+
+                                <td>{{ site.manager_name or '-' }}</td>
+
+                                <td>{{ site.start_date or '-' }}</td>
+
+                                <td>
+                                    {% if site.status == 'Active' %}
+                                        <span class="status active-status">
+                                            Active
+                                        </span>
+
+                                    {% elif site.status == 'Completed' %}
+                                        <span class="status completed-status">
+                                            Completed
+                                        </span>
+
+                                    {% else %}
+                                        <span class="status hold-status">
+                                            On Hold
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <div class="actions">
+
+                                        <a href="{{ url_for('edit_site', site_id=site.site_id) }}"
+                                            class="btn-edit">
+                                            Edit
+                                        </a>
+
+                                        <form method="POST"
+                                            action="{{ url_for('delete_site', site_id=site.site_id) }}"
+                                            onsubmit="return confirm('Are you sure you want to delete this site?');">
+
+                                            <button type="submit" class="btn-delete">
+                                                Delete
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="empty">
+                                    No construction sites added yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

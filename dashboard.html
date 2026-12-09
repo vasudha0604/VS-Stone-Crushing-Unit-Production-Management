@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Construction Inventory</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <aside class="sidebar">
+
+        <h2>🏗️ BuildStock</h2>
+
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}" class="active">🏠 Dashboard</a>
+        <a href="/materials">🧱 Materials</a>
+        <a href="/suppliers">🚚 Suppliers</a>
+        <a href="/purchases">🛒 Purchases</a>
+        <a href="/sites">🏗️ Construction Sites</a>
+        <a href="/allocations">📦 Allocations</a>
+        <a href="/notifications">🔔 Notifications</a>
+        <a href="/reports">📊 Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout ↗</a>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Construction Inventory Overview</p>
+            </div>
+
+            <div class="admin-info">
+                👤 {{ username }}
+            </div>
+        </header>
+
+        <section class="welcome">
+            <h2>Welcome, {{ username }}!</h2>
+            <p>Here's an overview of your construction inventory.</p>
+        </section>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <span>🧱</span>
+                <h3>Total Materials</h3>
+                <h2>{{ total_materials }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>📦</span>
+                <h3>Total Stock</h3>
+                <h2>{{ total_stock }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>🚚</span>
+                <h3>Total Suppliers</h3>
+                <h2>{{ total_suppliers }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>🏗️</span>
+                <h3>Construction Sites</h3>
+                <h2>{{ total_sites }}</h2>
+            </div>
+
+        </section>
+
+        <section class="alert-section">
+            <h3>⚠️ Low Stock Alert</h3>
+            <p>{{ low_stock }} materials have reached their minimum stock level.</p>
+            <a href="/materials">View Materials →</a>
+        </section>
+
+        <section class="quick-actions">
+            <h2>Quick Access</h2>
+
+            <div class="action-grid">
+                <a href="/materials">Manage Materials →</a>
+                <a href="/purchases">Record Purchase →</a>
+                <a href="/sites">Manage Sites →</a>
+                <a href="/allocations">Allocate Materials →</a>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Allocation | BuildStock</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .allocation-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .allocation-container h1,
+        .allocation-container h2 {
+            color: #183153;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 25px;
+        }
+
+        .allocation-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            margin-bottom: 25px;
+        }
+
+        .allocation-card h2 {
+            margin-top: 0;
+        }
+
+        .allocation-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .allocation-form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .allocation-container label {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .allocation-container input,
+        .allocation-container select,
+        .allocation-container textarea {
+            padding: 12px;
+            border: 1px solid #ccd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        .allocation-container textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        .allocation-container input:focus,
+        .allocation-container select:focus,
+        .allocation-container textarea:focus {
+            outline: none;
+            border-color: #e58b35;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .allocation-btn {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            background: #e58b35;
+            color: white;
+        }
+
+        .allocation-btn:hover {
+            background: #cf7623;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .allocation-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        .allocation-table th,
+        .allocation-table td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e7edf3;
+        }
+
+        .allocation-table th {
+            background: #edf3fa;
+            color: #183153;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #e4f7eb;
+            color: #187443;
+        }
+
+        .flash.error {
+            background: #ffe7e7;
+            color: #b52d2d;
+        }
+
+        .empty {
+            text-align: center;
+            color: #7b8794;
+            padding: 25px;
+        }
+
+        .info {
+            background: #edf5ff;
+            color: #245a9b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        @media(max-width: 700px) {
+            .allocation-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .allocation-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+    <!-- LEFT SIDEBAR -->
+
+    <aside class="sidebar">
+        <h2>🏗️ BuildStock</h2>
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}">🏠 Dashboard</a>
+        <a href="{{ url_for('materials') }}">🧱 Materials</a>
+        <a href="{{ url_for('suppliers') }}">🚚 Suppliers</a>
+        <a href="{{ url_for('purchases') }}">🛒 Purchases</a>
+        <a href="{{ url_for('sites') }}">🏗️ Construction Sites</a>
+        <a href="{{ url_for('allocations') }}" class="active">📦 Allocations</a>
+        <a href="{{ url_for('notifications') }}">🔔 Notifications</a>
+        <a href="{{ url_for('reports') }}">📊 Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout ↗</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <div class="allocation-container">
+
+            <h1>Material Allocation</h1>
+            <p class="subtitle">
+                Allocate inventory materials to your construction sites.
+            </p>
+
+            <!-- FLASH MESSAGES -->
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <!-- ALLOCATION FORM -->
+
+            <div class="allocation-card">
+
+                <h2>Allocate Materials to Site</h2>
+
+                <div class="info">
+                    Note: Allocated quantities will automatically be deducted
+                    from available inventory.
+                </div>
+
+                <form method="POST" action="{{ url_for('allocations') }}">
+
+                    <div class="allocation-form-grid">
+
+                        <div class="allocation-form-group">
+                            <label>Select Material *</label>
+
+                            <select name="material_id" required>
+                                <option value="">Choose Material</option>
+
+                                {% for material in materials %}
+                                <option value="{{ material.material_id }}">
+                                    {{ material.material_name }} -
+                                    Available: {{ material.quantity }} {{ material.unit }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="allocation-form-group">
+                            <label>Select Construction Site *</label>
+
+                            <select name="site_id" required>
+                                <option value="">Choose Site</option>
+
+                                {% for site in sites %}
+                                <option value="{{ site.site_id }}">
+                                    {{ site.site_name }}
+                                    ({{ site.location or 'No location' }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="allocation-form-group">
+                            <label>Allocation Quantity *</label>
+
+                            <input type="number"
+                                name="quantity"
+                                step="0.01"
+                                min="0.01"
+                                placeholder="Enter quantity"
+                                required>
+                        </div>
+
+                        <div class="allocation-form-group">
+                            <label>Allocation Date *</label>
+
+                            <input type="date"
+                                name="allocation_date"
+                                id="allocation_date"
+                                required>
+                        </div>
+
+                        <div class="allocation-form-group full-width">
+                            <label>Notes</label>
+
+                            <textarea name="notes"
+                                placeholder="Enter allocation details (optional)"></textarea>
+                        </div>
+
+                        <div class="full-width">
+                            <button type="submit" class="allocation-btn">
+                                + Allocate Material
+                            </button>
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- ALLOCATION HISTORY -->
+
+            <div class="allocation-card">
+
+                <h2>Allocation History</h2>
+
+                <div class="table-container">
+
+                    <table class="allocation-table">
+
+                        <thead>
+                            <tr>
+                                <th>Allocation ID</th>
+                                <th>Material</th>
+                                <th>Construction Site</th>
+                                <th>Quantity</th>
+                                <th>Allocation Date</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for allocation in allocations %}
+                            <tr>
+                                <td>{{ allocation.allocation_id }}</td>
+
+                                <td>
+                                    <strong>{{ allocation.material_name }}</strong>
+                                </td>
+
+                                <td>{{ allocation.site_name }}</td>
+
+                                <td>
+                                    {{ allocation.quantity }} {{ allocation.unit }}
+                                </td>
+
+                                <td>{{ allocation.allocation_date }}</td>
+
+                                <td>{{ allocation.notes or '-' }}</td>
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="empty">
+                                    No material allocations recorded yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- AUTOMATIC CURRENT DATE -->
+
+    <script>
+        document.getElementById("allocation_date").value =
+            new Date().toISOString().split("T")[0];
+    </script>
+
+</body>
+</html>

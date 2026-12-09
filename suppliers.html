@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Management | BuildStock</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <aside class="sidebar">
+        <h2>🏗️ BuildStock</h2>
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}">🏠 Dashboard</a>
+        <a href="{{ url_for('materials') }}">🧱 Materials</a>
+        <a href="{{ url_for('suppliers') }}" class="active">🚚 Suppliers</a>
+        <a href="{{ url_for('purchases') }}">🛒 Purchases</a>
+        <a href="{{ url_for('sites') }}">🏗️ Construction Sites</a>
+        <a href="{{ url_for('allocations') }}">📦 Allocations</a>
+        <a href="{{ url_for('notifications') }}">🔔 Notifications</a>
+        <a href="{{ url_for('reports') }}">📊 Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout ↗</a>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Supplier Management</h1>
+                <p>Manage your construction material suppliers.</p>
+            </div>
+            <div class="admin-info">👤 {{ username }}</div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="material-form">
+
+            <h2>
+                {% if supplier %}
+                    ✏️ Edit Supplier
+                {% else %}
+                    ➕ Add New Supplier
+                {% endif %}
+            </h2>
+
+            <form method="POST"
+                action="{% if supplier %}{{ url_for('edit_supplier', supplier_id=supplier.supplier_id) }}{% else %}{{ url_for('suppliers') }}{% endif %}"
+                class="form-grid">
+
+                <div>
+                    <label>Supplier Name</label>
+                    <input type="text" name="supplier_name"
+                        value="{{ supplier.supplier_name if supplier else '' }}"
+                        placeholder="Enter supplier name" required>
+                </div>
+
+                <div>
+                    <label>Phone Number</label>
+                    <input type="tel" name="phone"
+                        value="{{ supplier.phone if supplier else '' }}"
+                        placeholder="Enter phone number">
+                </div>
+
+                <div>
+                    <label>Email Address</label>
+                    <input type="email" name="email"
+                        value="{{ supplier.email if supplier else '' }}"
+                        placeholder="Enter email">
+                </div>
+
+                <div>
+                    <label>Address</label>
+                    <input type="text" name="address"
+                        value="{{ supplier.address if supplier else '' }}"
+                        placeholder="Enter address">
+                </div>
+
+                <div class="form-buttons">
+                    <button type="submit" class="primary-btn">
+                        {% if supplier %}Update Supplier{% else %}Add Supplier{% endif %}
+                    </button>
+
+                    {% if supplier %}
+                        <a href="{{ url_for('suppliers') }}" class="cancel-btn">Cancel</a>
+                    {% else %}
+                        <button type="reset" class="cancel-btn">Clear</button>
+                    {% endif %}
+                </div>
+
+            </form>
+        </section>
+
+        {% if not supplier %}
+        <section class="table-section">
+
+            <div class="table-heading">
+                <div>
+                    <h2>Registered Suppliers</h2>
+                    <p>All your supplier records</p>
+                </div>
+
+                <form method="GET" action="{{ url_for('suppliers') }}" class="search-form">
+                    <input type="text" name="search"
+                        value="{{ search }}" placeholder="Search supplier...">
+                    <button type="submit">Search</button>
+                    <a href="{{ url_for('suppliers') }}">Reset</a>
+                </form>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Supplier Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Address</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for s in suppliers %}
+                        <tr>
+                            <td>{{ s.supplier_id }}</td>
+                            <td><strong>{{ s.supplier_name }}</strong></td>
+                            <td>{{ s.phone }}</td>
+                            <td>{{ s.email }}</td>
+                            <td>{{ s.address }}</td>
+
+                            <td>
+                                <div class="table-actions">
+
+                                    <a href="{{ url_for('edit_supplier', supplier_id=s.supplier_id) }}"
+                                        class="edit-btn">Edit</a>
+
+                                    <form method="POST"
+                                        action="{{ url_for('delete_supplier', supplier_id=s.supplier_id) }}"
+                                        onsubmit="return confirm('Delete this supplier?');">
+
+                                        <button type="submit" class="delete-btn">
+                                            Delete
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-row">
+                                No suppliers found. Add your first supplier!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

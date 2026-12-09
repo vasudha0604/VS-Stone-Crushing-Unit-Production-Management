@@ -1,0 +1,412 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase Management | BuildStock</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .purchase-page,
+        .purchase-page * {
+            box-sizing: border-box;
+        }
+
+        .purchase-page {
+            width: 100%;
+            min-height: 100vh;
+            padding: 30px;
+            background: #f3f6fb;
+            color: #183153;
+        }
+
+        .purchase-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            font-size: 32px;
+            margin: 0 0 8px;
+            color: #183153;
+        }
+
+        .page-heading p {
+            color: #68778b;
+            margin: 0;
+        }
+
+        .purchase-card {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            width: 100%;
+        }
+
+        .purchase-card h2 {
+            margin: 0 0 22px;
+            color: #183153;
+            font-size: 23px;
+        }
+
+        .purchase-page .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+
+        .purchase-page .form-group {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .purchase-page .form-group label {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #263b57;
+        }
+
+        .purchase-page .form-group input,
+        .purchase-page .form-group select {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            height: 48px;
+            padding: 10px 13px;
+            border: 1px solid #d6dce5;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #263b57;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .purchase-page .form-group input:focus,
+        .purchase-page .form-group select:focus {
+            border-color: #f39c35;
+            box-shadow: 0 0 0 3px rgba(243,156,53,0.12);
+        }
+
+        .total-box {
+            margin-top: 22px;
+            padding: 16px;
+            background: #fff7e9;
+            border: 1px solid #f8dfb4;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #183153;
+        }
+
+        .total-box span {
+            color: #df871d;
+            font-size: 21px;
+        }
+
+        .purchase-btn {
+            margin-top: 20px;
+            padding: 13px 25px;
+            background: #f39c35;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .purchase-btn:hover {
+            background: #dc841e;
+            transform: translateY(-1px);
+        }
+
+        .flash-message {
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            border-radius: 7px;
+            background: #e8f5e9;
+            color: #23743a;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .purchase-table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+        }
+
+        .purchase-table th,
+        .purchase-table td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e9edf2;
+            font-size: 14px;
+        }
+
+        .purchase-table th {
+            background: #183153;
+            color: white;
+            font-weight: 600;
+        }
+
+        .purchase-table th:first-child {
+            border-radius: 7px 0 0 0;
+        }
+
+        .purchase-table th:last-child {
+            border-radius: 0 7px 0 0;
+        }
+
+        .purchase-table tbody tr:hover {
+            background: #f5f8fc;
+        }
+
+        .empty-message {
+            text-align: center !important;
+            padding: 25px !important;
+            color: #8490a0;
+        }
+
+        @media (max-width: 700px) {
+            .purchase-page {
+                padding: 15px;
+            }
+
+            .purchase-page .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .purchase-card {
+                padding: 18px;
+            }
+
+            .page-heading h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+    <!-- LEFT SIDEBAR -->
+
+    <aside class="sidebar">
+        <h2>🏗️ BuildStock</h2>
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}">🏠 Dashboard</a>
+        <a href="{{ url_for('materials') }}">🧱 Materials</a>
+        <a href="{{ url_for('suppliers') }}">🚚 Suppliers</a>
+        <a href="{{ url_for('purchases') }}" class="active">🛒 Purchases</a>
+        <a href="{{ url_for('sites') }}">🏗️ Construction Sites</a>
+        <a href="{{ url_for('allocations') }}">📦 Allocations</a>
+        <a href="{{ url_for('notifications') }}">🔔 Notifications</a>
+        <a href="{{ url_for('reports') }}">📊 Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout ↗</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <div class="purchase-page">
+            <div class="purchase-container">
+
+                <div class="page-heading">
+                    <h1>Purchase Management</h1>
+                    <p>Record purchases and manage incoming construction materials.</p>
+                </div>
+
+                <!-- FLASH MESSAGES -->
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                        <div class="flash-message">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endwith %}
+
+                <!-- ADD PURCHASE FORM -->
+
+                <div class="purchase-card">
+
+                    <h2>Add New Purchase</h2>
+
+                    <form method="POST" action="{{ url_for('purchases') }}">
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+                                <label for="material_id">Select Material</label>
+
+                                <select name="material_id" id="material_id" required>
+                                    <option value="">Choose Material</option>
+
+                                    {% for material in materials %}
+                                        <option value="{{ material.material_id }}">
+                                            {{ material.material_name }} ({{ material.unit }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="supplier_id">Select Supplier</label>
+
+                                <select name="supplier_id" id="supplier_id">
+                                    <option value="">Choose Supplier</option>
+
+                                    {% for supplier in suppliers %}
+                                        <option value="{{ supplier.supplier_id }}">
+                                            {{ supplier.supplier_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="quantity">Purchase Quantity</label>
+
+                                <input
+                                    type="number"
+                                    name="quantity"
+                                    id="quantity"
+                                    placeholder="Enter quantity"
+                                    min="0.01"
+                                    step="0.01"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="unit_price">Unit Price (₹)</label>
+
+                                <input
+                                    type="number"
+                                    name="unit_price"
+                                    id="unit_price"
+                                    placeholder="Enter price per unit"
+                                    min="0"
+                                    step="0.01"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="purchase_date">Purchase Date</label>
+
+                                <input
+                                    type="date"
+                                    name="purchase_date"
+                                    id="purchase_date"
+                                    required>
+                            </div>
+
+                        </div>
+
+                        <div class="total-box">
+                            Total Amount: ₹
+                            <span id="total">0.00</span>
+                        </div>
+
+                        <button type="submit" class="purchase-btn">
+                            + Record Purchase
+                        </button>
+
+                    </form>
+                </div>
+
+                <!-- PURCHASE HISTORY -->
+
+                <div class="purchase-card">
+
+                    <h2>Purchase History</h2>
+
+                    <div class="table-wrapper">
+
+                        <table class="purchase-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Purchase ID</th>
+                                    <th>Material</th>
+                                    <th>Supplier</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Total Amount</th>
+                                    <th>Purchase Date</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for purchase in purchases %}
+                                <tr>
+                                    <td>{{ purchase.purchase_id }}</td>
+                                    <td>{{ purchase.material_name }}</td>
+                                    <td>{{ purchase.supplier_name or 'Not specified' }}</td>
+                                    <td>{{ purchase.quantity }} {{ purchase.unit }}</td>
+                                    <td>₹{{ purchase.unit_price }}</td>
+                                    <td>₹{{ purchase.total_amount }}</td>
+                                    <td>{{ purchase.purchase_date }}</td>
+                                </tr>
+
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="empty-message">
+                                        No purchases recorded yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- AUTOMATIC TOTAL CALCULATION -->
+
+    <script>
+        const quantityInput = document.getElementById("quantity");
+        const priceInput = document.getElementById("unit_price");
+        const totalDisplay = document.getElementById("total");
+
+        function calculateTotal() {
+            let quantity = parseFloat(quantityInput.value) || 0;
+            let price = parseFloat(priceInput.value) || 0;
+
+            let total = quantity * price;
+
+            totalDisplay.textContent = total.toFixed(2);
+        }
+
+        quantityInput.addEventListener("input", calculateTotal);
+        priceInput.addEventListener("input", calculateTotal);
+    </script>
+
+</body>
+</html>

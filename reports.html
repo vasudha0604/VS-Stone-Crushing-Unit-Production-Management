@@ -1,0 +1,484 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - BuildStock</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .reports-container {
+            width: 100%;
+            max-width: 1250px;
+            margin: 0 auto;
+        }
+
+        .reports-container h1,
+        .reports-container h2 {
+            color: #183153;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 25px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            border-top: 4px solid #e58b35;
+        }
+
+        .summary-card p {
+            color: #718096;
+            margin: 0 0 12px;
+        }
+
+        .summary-card h2 {
+            font-size: 27px;
+            margin: 0;
+        }
+
+        .summary-icon {
+            font-size: 25px;
+            margin-bottom: 12px;
+        }
+
+        .section-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .section-card h2 {
+            margin-top: 0;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-box {
+            height: 320px;
+            position: relative;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .reports-container table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        .reports-container th,
+        .reports-container td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e7edf3;
+        }
+
+        .reports-container th {
+            background: #edf3fa;
+            color: #183153;
+        }
+
+        .low-stock {
+            background: #fff0ed;
+            color: #c0392b;
+            padding: 6px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #ffe7e7;
+            color: #b52d2d;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px;
+            color: #718096;
+        }
+
+        .print-btn {
+            background: #183153;
+            color: white;
+            padding: 11px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .print-btn:hover {
+            background: #e58b35;
+        }
+
+        @media(max-width: 800px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 500px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            .sidebar,
+            .print-btn {
+                display: none !important;
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+
+            body {
+                background: white;
+            }
+
+            .section-card,
+            .summary-card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2>🏗️ BuildStock</h2>
+
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('materials') }}">Materials</a>
+        <a href="{{ url_for('suppliers') }}">Suppliers</a>
+        <a href="{{ url_for('purchases') }}">Purchases</a>
+        <a href="{{ url_for('sites') }}">Construction Sites</a>
+        <a href="{{ url_for('allocations') }}">Allocations</a>
+        <a href="{{ url_for('notifications') }}">Notifications</a>
+        <a href="{{ url_for('reports') }}" class="active">Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <div class="reports-container">
+
+            <h1>📊 Reports & Analytics</h1>
+
+            <p class="subtitle">
+                Monitor inventory, purchases, suppliers and construction activities.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <button class="print-btn" onclick="window.print()">
+                🖨️ Print Reports
+            </button>
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon">📦</div>
+                    <p>Total Materials</p>
+                    <h2>{{ inventory.total_materials }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">📊</div>
+                    <p>Total Stock Quantity</p>
+                    <h2>{{ inventory.total_stock }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">💰</div>
+                    <p>Inventory Value</p>
+                    <h2>₹{{ "%.2f"|format(inventory.inventory_value) }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🏢</div>
+                    <p>Total Suppliers</p>
+                    <h2>{{ suppliers.total_suppliers }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🏗️</div>
+                    <p>Construction Sites</p>
+                    <h2>{{ sites.total_sites }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🛒</div>
+                    <p>Total Purchases</p>
+                    <h2>{{ purchase_summary.total_purchases }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">💳</div>
+                    <p>Total Purchase Expenditure</p>
+                    <h2>₹{{ "%.2f"|format(purchase_summary.total_expenditure) }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🚚</div>
+                    <p>Total Allocations</p>
+                    <h2>{{ allocation_summary.total_allocations }}</h2>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">📤</div>
+                    <p>Total Allocated Quantity</p>
+                    <h2>{{ allocation_summary.total_allocated }}</h2>
+                </div>
+
+            </div>
+
+            <!-- CHARTS -->
+            <div class="section-card">
+
+                <h2>Inventory Analytics</h2>
+
+                <div class="charts-grid">
+
+                    <div class="chart-box">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+
+                    <div class="chart-box">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- LOW STOCK REPORT -->
+            <div class="section-card">
+
+                <h2>⚠️ Low Stock Report</h2>
+
+                <div class="table-container">
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Category</th>
+                                <th>Available Quantity</th>
+                                <th>Minimum Stock</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for material in low_stock %}
+                                <tr>
+                                    <td>{{ material.material_name }}</td>
+                                    <td>{{ material.category or '-' }}</td>
+                                    <td>{{ material.quantity }} {{ material.unit }}</td>
+                                    <td>{{ material.minimum_stock }}</td>
+                                    <td>
+                                        <span class="low-stock">Low Stock</span>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="empty">
+                                        All materials have sufficient stock!
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- PURCHASE HISTORY -->
+            <div class="section-card">
+
+                <h2>🛒 Recent Purchase History</h2>
+
+                <div class="table-container">
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Material</th>
+                                <th>Supplier</th>
+                                <th>Quantity</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for purchase in recent_purchases %}
+                                <tr>
+                                    <td>{{ purchase.purchase_date }}</td>
+                                    <td>{{ purchase.material_name }}</td>
+                                    <td>{{ purchase.supplier_name or 'Not specified' }}</td>
+                                    <td>{{ purchase.quantity }} {{ purchase.unit }}</td>
+                                    <td>₹{{ "%.2f"|format(purchase.total_amount) }}</td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="empty">
+                                        No purchase records available.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+ 
+    <!-- CHART DATA -->
+    <div id="chartData"
+         data-category-labels='[{% for item in category_data %}{{ item.category|tojson }}{% if not loop.last %},{% endif %}{% endfor %}]'
+         data-category-values='[{% for item in category_data %}{{ item.total_quantity|float }}{% if not loop.last %},{% endif %}{% endfor %}]'
+         data-total-stock="{{ inventory.total_stock|float }}"
+         data-allocated-stock="{{ allocation_summary.total_allocated|float }}"
+         hidden>
+    </div>
+
+    <!-- CHART SCRIPTS -->
+    <script>
+        const chartData = document.getElementById("chartData");
+
+        const categoryLabels = JSON.parse(
+            chartData.dataset.categoryLabels
+        );
+
+        const categoryValues = JSON.parse(
+            chartData.dataset.categoryValues
+        );
+
+        const totalStock = Number(chartData.dataset.totalStock);
+        const allocatedStock = Number(chartData.dataset.allocatedStock);
+
+        // CATEGORY-WISE DOUGHNUT CHART
+        new Chart(document.getElementById("categoryChart"), {
+            type: "doughnut",
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    label: "Stock Quantity",
+                    data: categoryValues,
+                    backgroundColor: [
+                        "#183153", "#e58b35", "#4caf83",
+                        "#5b9bd5", "#d97979", "#9b85c7",
+                        "#e6bd58", "#69aaa7"
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: "Category-wise Stock Distribution",
+                        font: { size: 16 }
+                    },
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+
+        // AVAILABLE VS ALLOCATED STOCK BAR CHART
+        new Chart(document.getElementById("stockChart"), {
+            type: "bar",
+            data: {
+                labels: ["Available Stock", "Allocated Stock"],
+                datasets: [{
+                    label: "Quantity",
+                    data: [totalStock, allocatedStock],
+                    backgroundColor: ["#4caf83", "#e58b35"],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: "Stock Overview",
+                        font: { size: 16 }
+                    },
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

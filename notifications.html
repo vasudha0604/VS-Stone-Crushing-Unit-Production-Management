@@ -1,0 +1,286 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - BuildStock</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .notification-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .notification-container h1 {
+            color: #183153;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 25px;
+        }
+
+        .summary {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 20px 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            min-width: 200px;
+        }
+
+        .summary-card h2 {
+            color: #e58b35;
+            font-size: 30px;
+            margin: 0;
+        }
+
+        .summary-card p {
+            color: #718096;
+            margin-bottom: 0;
+        }
+
+        .notification-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border-left: 5px solid #e58b35;
+        }
+
+        .notification-card.read {
+            border-left-color: #9aa8b7;
+            opacity: 0.75;
+        }
+
+        .notification-content {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .notification-icon {
+            font-size: 25px;
+        }
+
+        .notification-message {
+            margin: 0 0 8px;
+            font-weight: 600;
+            color: #26364a;
+        }
+
+        .notification-date {
+            color: #8995a3;
+            font-size: 12px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ffe6d1;
+            color: #bd681f;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .read-badge {
+            background: #e8edf2;
+            color: #64748b;
+        }
+
+        .notification-btn {
+            border: none;
+            padding: 9px 13px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .btn-read {
+            background: #e6f0ff;
+            color: #245a9b;
+        }
+
+        .btn-all {
+            background: #183153;
+            color: white;
+            padding: 11px 17px;
+            margin-bottom: 20px;
+        }
+
+        .empty {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            color: #718096;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #e4f7eb;
+            color: #187443;
+        }
+
+        .flash.error {
+            background: #ffe7e7;
+            color: #b52d2d;
+        }
+
+        @media(max-width: 700px) {
+            .notification-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2>🏗️ BuildStock</h2>
+
+        <p class="side-label">MAIN MENU</p>
+
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('materials') }}">Materials</a>
+        <a href="{{ url_for('suppliers') }}">Suppliers</a>
+        <a href="{{ url_for('purchases') }}">Purchases</a>
+        <a href="{{ url_for('sites') }}">Construction Sites</a>
+        <a href="{{ url_for('allocations') }}">Allocations</a>
+        <a href="{{ url_for('notifications') }}" class="active">Notifications</a>
+        <a href="{{ url_for('reports') }}">Reports</a>
+
+        <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <div class="notification-container">
+
+            <h1>🔔 Notifications</h1>
+            <p class="subtitle">
+                Stay updated about your inventory and stock levels.
+            </p>
+
+            <!-- FLASH MESSAGES -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary">
+
+                <div class="summary-card">
+                    <h2>{{ unread_count }}</h2>
+                    <p>Unread Notifications</p>
+                </div>
+
+                <div class="summary-card">
+                    <h2>{{ notifications|length }}</h2>
+                    <p>Total Notifications</p>
+                </div>
+
+            </div>
+
+            <!-- MARK ALL AS READ -->
+            {% if unread_count > 0 %}
+                <form method="POST"
+                      action="{{ url_for('mark_all_notifications_read') }}">
+
+                    <button type="submit"
+                            class="notification-btn btn-all">
+                        Mark All as Read
+                    </button>
+
+                </form>
+            {% endif %}
+
+            <h2>Recent Notifications</h2>
+
+            <!-- NOTIFICATION LIST -->
+            {% for notification in notifications %}
+
+                <div class="notification-card {% if notification.is_read %}read{% endif %}">
+
+                    <div class="notification-content">
+
+                        <div class="notification-icon">⚠️</div>
+
+                        <div>
+                            <p class="notification-message">
+                                {{ notification.message }}
+                            </p>
+
+                            <span class="notification-date">
+                                {{ notification.created_at }}
+                            </span>
+
+                            <br><br>
+
+                            {% if notification.is_read %}
+                                <span class="badge read-badge">Read</span>
+                            {% else %}
+                                <span class="badge">Unread</span>
+                            {% endif %}
+                        </div>
+
+                    </div>
+
+                    {% if not notification.is_read %}
+
+                        <form method="POST"
+                              action="{{ url_for('mark_notification_read', notification_id=notification.notification_id) }}">
+
+                            <button type="submit"
+                                    class="notification-btn btn-read">
+                                Mark as Read
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            {% else %}
+
+                <div class="empty">
+                    <h2>🎉 All Caught Up!</h2>
+                    <p>You don't have any notifications right now.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </main>
+
+</body>
+</html>
